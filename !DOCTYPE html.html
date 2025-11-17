@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro de Ponto</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #000000;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: #1a1a1a;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(218, 165, 32, 0.3);
+            border: 2px solid #DAA520;
+            max-width: 640px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #DAA520;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 28px;
+            text-shadow: 0 0 10px rgba(218, 165, 32, 0.5);
+        }
+
+        #video {
+            width: 100%;
+            border-radius: 10px;
+            background: #000;
+            display: none;
+            border: 2px solid #DAA520;
+        }
+
+        #canvas {
+            display: none;
+        }
+
+        #capturedImage {
+            width: 100%;
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none;
+            border: 2px solid #DAA520;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 16px;
+            border: 2px solid #DAA520;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+            flex: 1;
+            min-width: 150px;
+            background: #000;
+            color: #DAA520;
+        }
+
+        button:hover {
+            background: #DAA520;
+            color: #000;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(218, 165, 32, 0.5);
+        }
+
+        #startBtn {
+            display: block;
+        }
+
+        #captureBtn {
+            display: none;
+        }
+
+        #saveBtn {
+            display: none;
+        }
+
+        #newPhotoBtn {
+            display: none;
+        }
+
+        .message {
+            text-align: center;
+            padding: 20px;
+            color: #DAA520;
+            font-size: 18px;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .clock {
+            text-align: center;
+            color: #DAA520;
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            font-family: 'Courier New', monospace;
+        }
+
+        @media (max-width: 600px) {
+            button {
+                min-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⏱️ REGISTRO DE PONTO</h1>
+        
+        <div class="clock" id="clock"></div>
+
+        <div class="message" id="message">
+            Clique em "Iniciar Câmera" para registrar
+        </div>
+
+        <video id="video" autoplay playsinline></video>
+        <canvas id="canvas"></canvas>
+        <img id="capturedImage" alt="Foto capturada">
+
+        <div class="button-group">
+            <button id="startBtn">📷 Iniciar Câmera</button>
+            <button id="captureBtn">✓ Registrar Ponto</button>
+            <button id="saveBtn">💾 Salvar Registro</button>
+            <button id="newPhotoBtn">🔄 Novo Registro</button>
+        </div>
+    </div>
+
+    <script>
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const capturedImage = document.getElementById('capturedImage');
+        const startBtn = document.getElementById('startBtn');
+        const captureBtn = document.getElementById('captureBtn');
+        const saveBtn = document.getElementById('saveBtn');
+        const newPhotoBtn = document.getElementById('newPhotoBtn');
+        const message = document.getElementById('message');
+        const clockElement = document.getElementById('clock');
+
+        let stream = null;
+
+        // Atualizar relógio
+        function updateClock() {
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('pt-BR');
+            const timeStr = now.toLocaleTimeString('pt-BR');
+            clockElement.textContent = `${dateStr} - ${timeStr}`;
+        }
+
+        updateClock();
+        setInterval(updateClock, 1000);
+
+        // Função para adicionar data/hora na imagem
+        function addTimestampToImage() {
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('pt-BR');
+            const timeStr = now.toLocaleTimeString('pt-BR');
+            const timestamp = `${dateStr} - ${timeStr}`;
+
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            
+            const ctx = canvas.getContext('2d');
+            
+            // Desenhar a imagem do vídeo
+            ctx.drawImage(video, 0, 0);
+            
+            // Configurar estilo do texto
+            const fontSize = Math.max(canvas.width / 20, 24);
+            ctx.font = `bold ${fontSize}px Arial`;
+            ctx.textAlign = 'center';
+            
+            // Calcular posição central
+            const x = canvas.width / 2;
+            const y = canvas.height / 2;
+            
+            // Desenhar fundo semi-transparente para o texto
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+            const textWidth = ctx.measureText(timestamp).width;
+            const padding = 20;
+            ctx.fillRect(
+                x - textWidth / 2 - padding,
+                y - fontSize / 2 - padding,
+                textWidth + padding * 2,
+                fontSize + padding * 2
+            );
+            
+            // Desenhar borda dourada
+            ctx.strokeStyle = '#DAA520';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(
+                x - textWidth / 2 - padding,
+                y - fontSize / 2 - padding,
+                textWidth + padding * 2,
+                fontSize + padding * 2
+            );
+            
+            // Desenhar texto dourado com sombra
+            ctx.shadowColor = '#DAA520';
+            ctx.shadowBlur = 10;
+            ctx.fillStyle = '#DAA520';
+            ctx.fillText(timestamp, x, y + fontSize / 3);
+            
+            // Resetar sombra
+            ctx.shadowBlur = 0;
+            
+            return canvas.toDataURL('image/png');
+        }
+
+        startBtn.addEventListener('click', async () => {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { facingMode: 'user' },
+                    audio: false 
+                });
+                
+                video.srcObject = stream;
+                video.style.display = 'block';
+                message.style.display = 'none';
+                startBtn.style.display = 'none';
+                captureBtn.style.display = 'block';
+            } catch (err) {
+                message.textContent = '❌ Erro ao acessar a câmera: ' + err.message;
+                message.style.color = '#ff6b6b';
+            }
+        });
+
+        captureBtn.addEventListener('click', () => {
+            const imageData = addTimestampToImage();
+            capturedImage.src = imageData;
+            capturedImage.style.display = 'block';
+            
+            video.style.display = 'none';
+            captureBtn.style.display = 'none';
+            saveBtn.style.display = 'block';
+            newPhotoBtn.style.display = 'block';
+            
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+            }
+        });
+
+        saveBtn.addEventListener('click', () => {
+            const link = document.createElement('a');
+            const now = new Date();
+            const filename = `ponto_${now.toISOString().replace(/[:.]/g, '-')}.png`;
+            link.download = filename;
+            link.href = capturedImage.src;
+            link.click();
+            
+            message.style.display = 'block';
+            message.textContent = '✅ Registro salvo com sucesso!';
+            message.style.color = '#DAA520';
+        });
+
+        newPhotoBtn.addEventListener('click', () => {
+            capturedImage.style.display = 'none';
+            saveBtn.style.display = 'none';
+            newPhotoBtn.style.display = 'none';
+            startBtn.style.display = 'block';
+            message.style.display = 'block';
+            message.textContent = 'Clique em "Iniciar Câmera" para registrar';
+            message.style.color = '#DAA520';
+        });
+    </script>
+</body>
+</html>
