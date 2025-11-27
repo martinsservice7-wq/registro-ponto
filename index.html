@@ -184,7 +184,7 @@
             const now = new Date();
             const dateStr = now.toLocaleDateString('pt-BR');
             const timeStr = now.toLocaleTimeString('pt-BR');
-            const timestamp = `${dateStr} - ${timeStr}`;
+            const timestamp = `${dateStr} ${timeStr}`;
 
             canvas.width = video.videoWidth;
             canvas.height = video.videoHeight;
@@ -194,44 +194,35 @@
             // Desenhar a imagem do vídeo
             ctx.drawImage(video, 0, 0);
             
-            // Configurar estilo do texto
-            const fontSize = Math.max(canvas.width / 20, 24);
-            ctx.font = `bold ${fontSize}px Arial`;
-            ctx.textAlign = 'center';
-            
-            // Calcular posição central
-            const x = canvas.width / 2;
-            const y = canvas.height / 2;
-            
-            // Desenhar fundo semi-transparente para o texto
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
-            const textWidth = ctx.measureText(timestamp).width;
-            const padding = 20;
-            ctx.fillRect(
-                x - textWidth / 2 - padding,
-                y - fontSize / 2 - padding,
-                textWidth + padding * 2,
-                fontSize + padding * 2
-            );
-            
-            // Desenhar borda dourada
+            // Desenhar moldura dourada fina em toda a foto
             ctx.strokeStyle = '#DAA520';
-            ctx.lineWidth = 3;
-            ctx.strokeRect(
-                x - textWidth / 2 - padding,
-                y - fontSize / 2 - padding,
-                textWidth + padding * 2,
-                fontSize + padding * 2
+            ctx.lineWidth = 4;
+            ctx.strokeRect(0, 0, canvas.width, canvas.height);
+            
+            // Configurar estilo do texto (menor e discreto)
+            const fontSize = Math.max(canvas.width / 40, 14);
+            ctx.font = `${fontSize}px Arial`;
+            ctx.textAlign = 'right';
+            
+            // Posição no canto inferior direito
+            const padding = 15;
+            const x = canvas.width - padding;
+            const y = canvas.height - padding;
+            
+            // Desenhar fundo semi-transparente discreto para o texto
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+            const textWidth = ctx.measureText(timestamp).width;
+            const textPadding = 8;
+            ctx.fillRect(
+                x - textWidth - textPadding,
+                y - fontSize - textPadding / 2,
+                textWidth + textPadding,
+                fontSize + textPadding
             );
             
-            // Desenhar texto dourado com sombra
-            ctx.shadowColor = '#DAA520';
-            ctx.shadowBlur = 10;
+            // Desenhar texto dourado
             ctx.fillStyle = '#DAA520';
-            ctx.fillText(timestamp, x, y + fontSize / 3);
-            
-            // Resetar sombra
-            ctx.shadowBlur = 0;
+            ctx.fillText(timestamp, x - textPadding / 2, y - textPadding / 2);
             
             return canvas.toDataURL('image/png');
         }
